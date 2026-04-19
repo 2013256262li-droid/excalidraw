@@ -30,7 +30,37 @@ import { getShortcutKey } from "../shortcut";
 
 import { register } from "./register";
 
-import type { AppClassProperties, AppState } from "../types";
+import type { AppClassProperties, AppState, UIAppState } from "../types";
+
+type DistributeDisabledReason = "locked" | "frame" | null;
+
+export const shouldShowDistributeActions = (
+  appState: UIAppState,
+  app: AppClassProperties,
+) => {
+  const selectedElements = app.scene.getSelectedElements(appState);
+  return (
+    getSelectedElementsByGroup(
+      selectedElements,
+      app.scene.getNonDeletedElementsMap(),
+      appState as Readonly<AppState>,
+    ).length > 2
+  );
+};
+
+export const getDistributeDisabledReason = (
+  appState: UIAppState,
+  app: AppClassProperties,
+): DistributeDisabledReason => {
+  const selectedElements = app.scene.getSelectedElements(appState);
+  if (selectedElements.some((el) => el.locked)) {
+    return "locked";
+  }
+  if (selectedElements.some((el) => isFrameLikeElement(el))) {
+    return "frame";
+  }
+  return null;
+};
 
 const enableActionGroup = (appState: AppState, app: AppClassProperties) => {
   const selectedElements = app.scene.getSelectedElements(appState);
@@ -44,6 +74,23 @@ const enableActionGroup = (appState: AppState, app: AppClassProperties) => {
     !selectedElements.some((el) => isFrameLikeElement(el)) &&
     !selectedElements.some((el) => el.locked)
   );
+};
+
+const getDistributeTooltip = (
+  label: string,
+  shortcutKey: string,
+  disabledReason: DistributeDisabledReason,
+) => {
+  let tooltip = label;
+  if (disabledReason) {
+    if (disabledReason === "locked") {
+      tooltip += " (包含锁定元素)";
+    } else if (disabledReason === "frame") {
+      tooltip += " (包含Frame元素)";
+    }
+  }
+  tooltip += ` — ${getShortcutKey(shortcutKey)}`;
+  return tooltip;
 };
 
 const distributeSelectedElements = (
@@ -87,19 +134,24 @@ export const distributeHorizontally = register({
   },
   keyTest: (event) =>
     !event[KEYS.CTRL_OR_CMD] && event.altKey && event.code === CODES.H,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!enableActionGroup(appState, app)}
-      type="button"
-      icon={DistributeHorizontallyIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.distributeHorizontally")} — ${getShortcutKey(
-        "Alt+H",
-      )}`}
-      aria-label={t("labels.distributeHorizontally")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getDistributeDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={DistributeHorizontallyIcon}
+        onClick={() => updateData(null)}
+        title={getDistributeTooltip(
+          t("labels.distributeHorizontally"),
+          "Alt+H",
+          disabledReason,
+        )}
+        aria-label={t("labels.distributeHorizontally")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const distributeVertically = register({
@@ -118,15 +170,22 @@ export const distributeVertically = register({
   },
   keyTest: (event) =>
     !event[KEYS.CTRL_OR_CMD] && event.altKey && event.code === CODES.V,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!enableActionGroup(appState, app)}
-      type="button"
-      icon={DistributeVerticallyIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.distributeVertically")} — ${getShortcutKey("Alt+V")}`}
-      aria-label={t("labels.distributeVertically")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getDistributeDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={DistributeVerticallyIcon}
+        onClick={() => updateData(null)}
+        title={getDistributeTooltip(
+          t("labels.distributeVertically"),
+          "Alt+V",
+          disabledReason,
+        )}
+        aria-label={t("labels.distributeVertically")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
