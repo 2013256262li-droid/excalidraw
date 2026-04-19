@@ -101,7 +101,8 @@ export class ActionManager {
             this.getAppState(),
             this.getElementsIncludingDeleted(),
             this.app,
-          ),
+          ) &&
+          this.isActionEnabled(action),
       );
 
     if (data.length !== 1) {

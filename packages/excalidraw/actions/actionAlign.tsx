@@ -48,7 +48,8 @@ export const alignActionsPredicate = (
       appState as Readonly<AppState>,
     ).length > 1 &&
     // TODO enable aligning frames when implemented properly
-    !selectedElements.some((el) => isFrameLikeElement(el))
+    !selectedElements.some((el) => isFrameLikeElement(el)) &&
+    !selectedElements.some((el) => el.locked)
   );
 };
 

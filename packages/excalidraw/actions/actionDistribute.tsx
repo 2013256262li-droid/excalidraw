@@ -41,7 +41,8 @@ const enableActionGroup = (appState: AppState, app: AppClassProperties) => {
       appState as Readonly<AppState>,
     ).length > 2 &&
     // TODO enable distributing frames when implemented properly
-    !selectedElements.some((el) => isFrameLikeElement(el))
+    !selectedElements.some((el) => isFrameLikeElement(el)) &&
+    !selectedElements.some((el) => el.locked)
   );
 };
 

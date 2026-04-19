@@ -387,4 +387,125 @@ describe("element locking", () => {
     expect(h.elements.length).toBe(3);
     expect(h.state.editingTextElement?.id).toBe(h.elements[2].id);
   });
+
+  it("align operations should be disabled when selection includes locked elements", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      groupIds: ["g1"],
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 200,
+      locked: true,
+      groupIds: ["g1"],
+    });
+
+    API.setElements([rectangle1, rectangle2]);
+
+    mouse.clickAt(50, 50);
+    expect(API.getSelectedElements().length).toBe(2);
+
+    const initialY1 = rectangle1.y;
+    const initialY2 = rectangle2.y;
+
+    Keyboard.withModifierKeys({ ctrl: true, shift: true }, () => {
+      Keyboard.keyPress(KEYS.ARROW_UP);
+    });
+
+    expect(API.getSelectedElements()[0].y).toBe(initialY1);
+    expect(API.getSelectedElements()[1].y).toBe(initialY2);
+  });
+
+  it("style modifications should only affect non-locked elements when selection includes locked elements", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      strokeColor: "#000000",
+      backgroundColor: "#ffffff",
+      opacity: 100,
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 200,
+      strokeColor: "#000000",
+      backgroundColor: "#ffffff",
+      opacity: 100,
+      locked: true,
+    });
+
+    API.setElements([rectangle1, rectangle2]);
+    API.setSelectedElements([rectangle1, rectangle2]);
+
+    const newStrokeColor = "#ff0000";
+    const newOpacity = 50;
+
+    const originalStrokeColor2 = rectangle2.strokeColor;
+    const originalOpacity2 = rectangle2.opacity;
+
+    h.app.actionManager.executeAction(
+      h.app.actionManager.actions.changeStrokeColor,
+      "ui",
+      { currentItemStrokeColor: newStrokeColor },
+    );
+
+    h.app.actionManager.executeAction(
+      h.app.actionManager.actions.changeOpacity,
+      "ui",
+      newOpacity,
+    );
+
+    const updatedElements = API.getElements();
+    const updatedRect1 = updatedElements.find((el) => el.id === rectangle1.id)!;
+    const updatedRect2 = updatedElements.find((el) => el.id === rectangle2.id)!;
+
+    expect(updatedRect1.strokeColor).toBe(newStrokeColor);
+    expect(updatedRect1.opacity).toBe(newOpacity);
+
+    expect(updatedRect2.strokeColor).toBe(originalStrokeColor2);
+    expect(updatedRect2.opacity).toBe(originalOpacity2);
+  });
+
+  it("align operations should work normally when no locked elements are selected", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 200,
+    });
+
+    API.setElements([rectangle1, rectangle2]);
+    API.setSelectedElements([rectangle1, rectangle2]);
+
+    const initialY1 = rectangle1.y;
+    const initialY2 = rectangle2.y;
+
+    Keyboard.withModifierKeys({ ctrl: true, shift: true }, () => {
+      Keyboard.keyPress(KEYS.ARROW_UP);
+    });
+
+    const selectedElements = API.getSelectedElements();
+    expect(selectedElements[0].y).toBe(initialY1);
+    expect(selectedElements[1].y).toBe(initialY1);
+  });
 });
