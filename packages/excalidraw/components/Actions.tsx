@@ -31,7 +31,11 @@ import type {
 
 import { actionToggleZenMode } from "../actions";
 
-import { alignActionsPredicate } from "../actions/actionAlign";
+import {
+  alignActionsPredicate,
+  shouldShowAlignActions,
+} from "../actions/actionAlign";
+import { shouldShowDistributeActions } from "../actions/actionDistribute";
 import { trackEvent } from "../analytics";
 import { useTunnels } from "../context/tunnels";
 
@@ -197,7 +201,9 @@ export const SelectedShapeActions = ({
     isImageElement(targetElements[0]);
 
   const showAlignActions =
-    !isSingleElementBoundContainer && alignActionsPredicate(appState, app);
+    !isSingleElementBoundContainer && shouldShowAlignActions(appState, app);
+
+  const showDistributeActions = shouldShowDistributeActions(appState, app);
 
   return (
     <div className="selected-shape-actions">
@@ -287,7 +293,7 @@ export const SelectedShapeActions = ({
                 {renderAction("alignRight")}
               </>
             )}
-            {targetElements.length > 2 &&
+            {showDistributeActions &&
               renderAction("distributeHorizontally")}
             {/* breaks the row ˇˇ */}
             <div style={{ flexBasis: "100%", height: 0 }} />
@@ -302,7 +308,7 @@ export const SelectedShapeActions = ({
               {renderAction("alignTop")}
               {renderAction("alignVerticallyCentered")}
               {renderAction("alignBottom")}
-              {targetElements.length > 2 &&
+              {showDistributeActions &&
                 renderAction("distributeVertically")}
             </div>
           </div>
@@ -645,7 +651,8 @@ const CombinedExtraActions = ({
     targetElements.length === 1 &&
     isImageElement(targetElements[0]);
   const showLinkIcon = targetElements.length === 1;
-  const showAlignActions = alignActionsPredicate(appState, app);
+  const showAlignActions = shouldShowAlignActions(appState, app);
+  const showDistributeActions = shouldShowDistributeActions(appState, app);
   let isSingleElementBoundContainer = false;
   if (
     targetElements.length === 2 &&
@@ -731,7 +738,7 @@ const CombinedExtraActions = ({
                         {renderAction("alignRight")}
                       </>
                     )}
-                    {targetElements.length > 2 &&
+                    {showDistributeActions &&
                       renderAction("distributeHorizontally")}
                     {/* breaks the row ˇˇ */}
                     <div style={{ flexBasis: "100%", height: 0 }} />
@@ -746,7 +753,7 @@ const CombinedExtraActions = ({
                       {renderAction("alignTop")}
                       {renderAction("alignVerticallyCentered")}
                       {renderAction("alignBottom")}
-                      {targetElements.length > 2 &&
+                      {showDistributeActions &&
                         renderAction("distributeVertically")}
                     </div>
                   </div>

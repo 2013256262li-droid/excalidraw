@@ -36,6 +36,36 @@ import { register } from "./register";
 
 import type { AppClassProperties, AppState, UIAppState } from "../types";
 
+type AlignDisabledReason = "locked" | "frame" | null;
+
+export const shouldShowAlignActions = (
+  appState: UIAppState,
+  app: AppClassProperties,
+) => {
+  const selectedElements = app.scene.getSelectedElements(appState);
+  return (
+    getSelectedElementsByGroup(
+      selectedElements,
+      app.scene.getNonDeletedElementsMap(),
+      appState as Readonly<AppState>,
+    ).length > 1
+  );
+};
+
+export const getAlignDisabledReason = (
+  appState: UIAppState,
+  app: AppClassProperties,
+): AlignDisabledReason => {
+  const selectedElements = app.scene.getSelectedElements(appState);
+  if (selectedElements.some((el) => el.locked)) {
+    return "locked";
+  }
+  if (selectedElements.some((el) => isFrameLikeElement(el))) {
+    return "frame";
+  }
+  return null;
+};
+
 export const alignActionsPredicate = (
   appState: UIAppState,
   app: AppClassProperties,
@@ -51,6 +81,25 @@ export const alignActionsPredicate = (
     !selectedElements.some((el) => isFrameLikeElement(el)) &&
     !selectedElements.some((el) => el.locked)
   );
+};
+
+const getAlignTooltip = (
+  label: string,
+  shortcutKey: string | null,
+  disabledReason: AlignDisabledReason,
+) => {
+  let tooltip = label;
+  if (disabledReason) {
+    if (disabledReason === "locked") {
+      tooltip += " (包含锁定元素)";
+    } else if (disabledReason === "frame") {
+      tooltip += " (包含Frame元素)";
+    }
+  }
+  if (shortcutKey) {
+    tooltip += ` — ${getShortcutKey(shortcutKey)}`;
+  }
+  return tooltip;
 };
 
 const alignSelectedElements = (
@@ -96,19 +145,24 @@ export const actionAlignTop = register({
   },
   keyTest: (event) =>
     event[KEYS.CTRL_OR_CMD] && event.shiftKey && event.key === KEYS.ARROW_UP,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={AlignTopIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.alignTop")} — ${getShortcutKey(
-        "CtrlOrCmd+Shift+Up",
-      )}`}
-      aria-label={t("labels.alignTop")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={AlignTopIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.alignTop"),
+          "CtrlOrCmd+Shift+Up",
+          disabledReason,
+        )}
+        aria-label={t("labels.alignTop")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const actionAlignBottom = register({
@@ -130,19 +184,24 @@ export const actionAlignBottom = register({
   },
   keyTest: (event) =>
     event[KEYS.CTRL_OR_CMD] && event.shiftKey && event.key === KEYS.ARROW_DOWN,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={AlignBottomIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.alignBottom")} — ${getShortcutKey(
-        "CtrlOrCmd+Shift+Down",
-      )}`}
-      aria-label={t("labels.alignBottom")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={AlignBottomIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.alignBottom"),
+          "CtrlOrCmd+Shift+Down",
+          disabledReason,
+        )}
+        aria-label={t("labels.alignBottom")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const actionAlignLeft = register({
@@ -164,19 +223,24 @@ export const actionAlignLeft = register({
   },
   keyTest: (event) =>
     event[KEYS.CTRL_OR_CMD] && event.shiftKey && event.key === KEYS.ARROW_LEFT,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={AlignLeftIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.alignLeft")} — ${getShortcutKey(
-        "CtrlOrCmd+Shift+Left",
-      )}`}
-      aria-label={t("labels.alignLeft")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={AlignLeftIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.alignLeft"),
+          "CtrlOrCmd+Shift+Left",
+          disabledReason,
+        )}
+        aria-label={t("labels.alignLeft")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const actionAlignRight = register({
@@ -198,19 +262,24 @@ export const actionAlignRight = register({
   },
   keyTest: (event) =>
     event[KEYS.CTRL_OR_CMD] && event.shiftKey && event.key === KEYS.ARROW_RIGHT,
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={AlignRightIcon}
-      onClick={() => updateData(null)}
-      title={`${t("labels.alignRight")} — ${getShortcutKey(
-        "CtrlOrCmd+Shift+Right",
-      )}`}
-      aria-label={t("labels.alignRight")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={AlignRightIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.alignRight"),
+          "CtrlOrCmd+Shift+Right",
+          disabledReason,
+        )}
+        aria-label={t("labels.alignRight")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const actionAlignVerticallyCentered = register({
@@ -230,17 +299,24 @@ export const actionAlignVerticallyCentered = register({
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     };
   },
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={CenterVerticallyIcon}
-      onClick={() => updateData(null)}
-      title={t("labels.centerVertically")}
-      aria-label={t("labels.centerVertically")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={CenterVerticallyIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.centerVertically"),
+          null,
+          disabledReason,
+        )}
+        aria-label={t("labels.centerVertically")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
 
 export const actionAlignHorizontallyCentered = register({
@@ -260,15 +336,22 @@ export const actionAlignHorizontallyCentered = register({
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     };
   },
-  PanelComponent: ({ elements, appState, updateData, app }) => (
-    <ToolButton
-      hidden={!alignActionsPredicate(appState, app)}
-      type="button"
-      icon={CenterHorizontallyIcon}
-      onClick={() => updateData(null)}
-      title={t("labels.centerHorizontally")}
-      aria-label={t("labels.centerHorizontally")}
-      visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
-    />
-  ),
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const disabledReason = getAlignDisabledReason(appState, app);
+    return (
+      <ToolButton
+        disabled={disabledReason !== null}
+        type="button"
+        icon={CenterHorizontallyIcon}
+        onClick={() => updateData(null)}
+        title={getAlignTooltip(
+          t("labels.centerHorizontally"),
+          null,
+          disabledReason,
+        )}
+        aria-label={t("labels.centerHorizontally")}
+        visible={isSomeElementSelected(getNonDeletedElements(elements), appState)}
+      />
+    );
+  },
 });
