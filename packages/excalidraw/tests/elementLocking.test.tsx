@@ -419,8 +419,11 @@ describe("element locking", () => {
       Keyboard.keyPress(KEYS.ARROW_UP);
     });
 
-    expect(API.getSelectedElements()[0].y).toBe(initialY1);
-    expect(API.getSelectedElements()[1].y).toBe(initialY2);
+    const updatedRect1 = API.getElement(rectangle1);
+    const updatedRect2 = API.getElement(rectangle2);
+
+    expect(updatedRect1.y).toBe(initialY1);
+    expect(updatedRect2.y).toBe(initialY2);
   });
 
   it("style modifications should only affect non-locked elements when selection includes locked elements", () => {
@@ -467,9 +470,8 @@ describe("element locking", () => {
       newOpacity,
     );
 
-    const updatedElements = API.getElements();
-    const updatedRect1 = updatedElements.find((el) => el.id === rectangle1.id)!;
-    const updatedRect2 = updatedElements.find((el) => el.id === rectangle2.id)!;
+    const updatedRect1 = API.getElement(rectangle1);
+    const updatedRect2 = API.getElement(rectangle2);
 
     expect(updatedRect1.strokeColor).toBe(newStrokeColor);
     expect(updatedRect1.opacity).toBe(newOpacity);
@@ -504,8 +506,10 @@ describe("element locking", () => {
       Keyboard.keyPress(KEYS.ARROW_UP);
     });
 
-    const selectedElements = API.getSelectedElements();
-    expect(selectedElements[0].y).toBe(initialY1);
-    expect(selectedElements[1].y).toBe(initialY1);
+    const updatedRect1 = API.getElement(rectangle1);
+    const updatedRect2 = API.getElement(rectangle2);
+
+    expect(updatedRect1.y).toBe(initialY1);
+    expect(updatedRect2.y).toBe(initialY1);
   });
 });
