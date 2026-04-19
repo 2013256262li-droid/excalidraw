@@ -105,10 +105,16 @@ export const canChangeStrokeColor = (
   appState: UIAppState,
   targetElements: ExcalidrawElement[],
 ) => {
-  let commonSelectedType: ExcalidrawElementType | null =
-    targetElements[0]?.type || null;
+  const nonLockedElements = targetElements.filter((el) => !el.locked);
 
-  for (const element of targetElements) {
+  if (nonLockedElements.length === 0) {
+    return false;
+  }
+
+  let commonSelectedType: ExcalidrawElementType | null =
+    nonLockedElements[0]?.type || null;
+
+  for (const element of nonLockedElements) {
     if (element.type !== commonSelectedType) {
       commonSelectedType = null;
       break;
@@ -120,7 +126,7 @@ export const canChangeStrokeColor = (
       commonSelectedType !== "image" &&
       commonSelectedType !== "frame" &&
       commonSelectedType !== "magicframe") ||
-    targetElements.some((element) => hasStrokeColor(element.type))
+    nonLockedElements.some((element) => hasStrokeColor(element.type))
   );
 };
 
@@ -128,9 +134,15 @@ export const canChangeBackgroundColor = (
   appState: UIAppState,
   targetElements: ExcalidrawElement[],
 ) => {
+  const nonLockedElements = targetElements.filter((el) => !el.locked);
+
+  if (nonLockedElements.length === 0) {
+    return false;
+  }
+
   return (
     hasBackground(appState.activeTool.type) ||
-    targetElements.some((element) => hasBackground(element.type))
+    nonLockedElements.some((element) => hasBackground(element.type))
   );
 };
 
@@ -146,6 +158,7 @@ export const SelectedShapeActions = ({
   app: AppClassProperties;
 }) => {
   const targetElements = getTargetElements(elementsMap, appState);
+  const nonLockedElements = targetElements.filter((el) => !el.locked);
 
   let isSingleElementBoundContainer = false;
   if (
@@ -164,7 +177,7 @@ export const SelectedShapeActions = ({
   const showFillIcons =
     (hasBackground(appState.activeTool.type) &&
       !isTransparent(appState.currentItemBackgroundColor)) ||
-    targetElements.some(
+    nonLockedElements.some(
       (element) =>
         hasBackground(element.type) && !isTransparent(element.backgroundColor),
     );
@@ -198,15 +211,15 @@ export const SelectedShapeActions = ({
       {showFillIcons && renderAction("changeFillStyle")}
 
       {(hasStrokeWidth(appState.activeTool.type) ||
-        targetElements.some((element) => hasStrokeWidth(element.type))) &&
+        nonLockedElements.some((element) => hasStrokeWidth(element.type))) &&
         renderAction("changeStrokeWidth")}
 
       {(appState.activeTool.type === "freedraw" ||
-        targetElements.some((element) => element.type === "freedraw")) &&
+        nonLockedElements.some((element) => element.type === "freedraw")) &&
         renderAction("changeStrokeShape")}
 
       {(hasStrokeStyle(appState.activeTool.type) ||
-        targetElements.some((element) => hasStrokeStyle(element.type))) && (
+        nonLockedElements.some((element) => hasStrokeStyle(element.type))) && (
         <>
           {renderAction("changeStrokeStyle")}
           {renderAction("changeSloppiness")}
@@ -214,30 +227,30 @@ export const SelectedShapeActions = ({
       )}
 
       {(canChangeRoundness(appState.activeTool.type) ||
-        targetElements.some((element) => canChangeRoundness(element.type))) && (
+        nonLockedElements.some((element) => canChangeRoundness(element.type))) && (
         <>{renderAction("changeRoundness")}</>
       )}
 
       {(toolIsArrow(appState.activeTool.type) ||
-        targetElements.some((element) => toolIsArrow(element.type))) && (
+        nonLockedElements.some((element) => toolIsArrow(element.type))) && (
         <>{renderAction("changeArrowType")}</>
       )}
 
       {(appState.activeTool.type === "text" ||
-        targetElements.some(isTextElement)) && (
+        nonLockedElements.some(isTextElement)) && (
         <>
           <fieldset>{renderAction("changeFontFamily")}</fieldset>
           {renderAction("changeFontSize")}
           {(appState.activeTool.type === "text" ||
-            suppportsHorizontalAlign(targetElements, elementsMap)) &&
+            suppportsHorizontalAlign(nonLockedElements, elementsMap)) &&
             renderAction("changeTextAlign")}
         </>
       )}
 
-      {shouldAllowVerticalAlign(targetElements, elementsMap) &&
+      {shouldAllowVerticalAlign(nonLockedElements, elementsMap) &&
         renderAction("changeVerticalAlign")}
       {(canHaveArrowheads(appState.activeTool.type) ||
-        targetElements.some((element) => canHaveArrowheads(element.type))) && (
+        nonLockedElements.some((element) => canHaveArrowheads(element.type))) && (
         <>{renderAction("changeArrowhead")}</>
       )}
 
@@ -798,6 +811,7 @@ export const CompactShapeActions = ({
   setAppState: React.Component<any, AppState>["setState"];
 }) => {
   const targetElements = getTargetElements(elementsMap, appState);
+  const nonLockedElements = targetElements.filter((el) => !el.locked);
   const { container } = useExcalidrawContainer();
 
   const isEditingTextOrNewElement = Boolean(
@@ -830,7 +844,7 @@ export const CompactShapeActions = ({
         appState={appState}
         renderAction={renderAction}
         setAppState={setAppState}
-        targetElements={targetElements}
+        targetElements={nonLockedElements}
         container={container}
       />
 
@@ -838,7 +852,7 @@ export const CompactShapeActions = ({
         appState={appState}
         renderAction={renderAction}
         setAppState={setAppState}
-        targetElements={targetElements}
+        targetElements={nonLockedElements}
         container={container}
         app={app}
       />
@@ -851,7 +865,7 @@ export const CompactShapeActions = ({
 
       {/* Text Properties */}
       {(appState.activeTool.type === "text" ||
-        targetElements.some(isTextElement)) && (
+        nonLockedElements.some(isTextElement)) && (
         <>
           <div className="compact-action-item">
             {renderAction("changeFontFamily")}
@@ -860,7 +874,7 @@ export const CompactShapeActions = ({
             appState={appState}
             renderAction={renderAction}
             setAppState={setAppState}
-            targetElements={targetElements}
+            targetElements={nonLockedElements}
             container={container}
             elementsMap={elementsMap}
           />

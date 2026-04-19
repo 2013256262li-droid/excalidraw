@@ -178,8 +178,9 @@ export const changeProperty = (
 
   return elements.map((element) => {
     if (
-      selectedElementIds.get(element.id) ||
-      element.id === appState.editingTextElement?.id
+      (selectedElementIds.get(element.id) ||
+        element.id === appState.editingTextElement?.id) &&
+      !element.locked
     ) {
       return callback(element);
     }
@@ -210,8 +211,10 @@ export const getFormValue = function <T extends Primitive>(
       const selectedElements = app.scene.getSelectedElements(app.state);
       const targetElements =
         elementPredicate === true
-          ? selectedElements
-          : selectedElements.filter((el) => elementPredicate(el));
+          ? selectedElements.filter((el) => !el.locked)
+          : selectedElements.filter(
+              (el) => elementPredicate(el) && !el.locked,
+            );
 
       ret =
         reduceToCommonValue(targetElements, getAttribute) ??
