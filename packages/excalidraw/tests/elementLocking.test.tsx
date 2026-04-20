@@ -512,4 +512,139 @@ describe("element locking", () => {
     expect(updatedRect1.y).toBe(initialY1);
     expect(updatedRect2.y).toBe(initialY1);
   });
+
+  it("isActionEnabled should return false for align actions when selection includes locked elements", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      groupIds: ["g1"],
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 200,
+      locked: true,
+      groupIds: ["g1"],
+    });
+
+    API.setElements([rectangle1, rectangle2]);
+
+    mouse.clickAt(50, 50);
+    expect(API.getSelectedElements().length).toBe(2);
+
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignTop),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignBottom),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignLeft),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignRight),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.alignVerticallyCentered,
+      ),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.alignHorizontallyCentered,
+      ),
+    ).toBe(false);
+  });
+
+  it("isActionEnabled should return true for align actions when no locked elements are selected", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 200,
+    });
+
+    API.setElements([rectangle1, rectangle2]);
+    API.setSelectedElements([rectangle1, rectangle2]);
+
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignTop),
+    ).toBe(true);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignBottom),
+    ).toBe(true);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignLeft),
+    ).toBe(true);
+    expect(
+      h.app.actionManager.isActionEnabled(h.app.actionManager.actions.alignRight),
+    ).toBe(true);
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.alignVerticallyCentered,
+      ),
+    ).toBe(true);
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.alignHorizontallyCentered,
+      ),
+    ).toBe(true);
+  });
+
+  it("isActionEnabled should return false for distribute actions when selection includes locked elements", () => {
+    const rectangle1 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      groupIds: ["g1"],
+    });
+    const rectangle2 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 200,
+      y: 0,
+      locked: true,
+      groupIds: ["g1"],
+    });
+    const rectangle3 = API.createElement({
+      type: "rectangle",
+      width: 100,
+      height: 100,
+      x: 400,
+      y: 0,
+      groupIds: ["g1"],
+    });
+
+    API.setElements([rectangle1, rectangle2, rectangle3]);
+
+    mouse.clickAt(50, 50);
+    expect(API.getSelectedElements().length).toBe(3);
+
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.distributeHorizontally,
+      ),
+    ).toBe(false);
+    expect(
+      h.app.actionManager.isActionEnabled(
+        h.app.actionManager.actions.distributeVertically,
+      ),
+    ).toBe(false);
+  });
 });
